@@ -26,7 +26,10 @@ pipeline {
                     // Le rapport JaCoCo n'existe que si Maven atteint la phase verify (build réussi).
                     recordCoverage tools: [[parser: 'JACOCO', pattern: 'target/site/jacoco/jacoco.xml']],
                                    id: 'jacoco', name: 'Couverture JaCoCo',
-                                   sourceDirectories: [[path: 'src/main/java']]
+                                   sourceDirectories: [[path: 'src/main/java']],
+                                   qualityGates: [
+                                       [metric: 'LINE', threshold: 60.0, criticality: 'FAILURE']
+                                   ]
                 }
             }
         }

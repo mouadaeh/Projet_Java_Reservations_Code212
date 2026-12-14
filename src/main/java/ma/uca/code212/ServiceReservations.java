@@ -39,4 +39,10 @@ public final class ServiceReservations {
     public synchronized List<Reservation> lister() {
         return List.copyOf(reservations);
     }
+
+    public synchronized List<Reservation> reservationsDe(String code) {
+        return reservations.stream()
+            .filter(reservation -> reservation.materiel().equals(code))
+            .toList();
+    }
 }

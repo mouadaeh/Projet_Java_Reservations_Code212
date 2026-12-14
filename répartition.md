@@ -7,7 +7,7 @@ Projet : service Java de réservation de matériel (Java 17, Maven, JUnit 5).
 | TP | Sujet | Responsable | Dépend de | État |
 |---|---|---|---|---|
 | 1 | Créer et diagnostiquer un pipeline | Mouad | - | Fait |
-| 2 | Tests et couverture | Btissam | TP 1 | À faire |
+| 2 | Tests et couverture | Btissam | TP 1 | En relecture (PR) |
 | 3 | Vérifier une pull request | Mouad | TP 1 | À faire |
 | 4 | Analyse SonarQube et Quality Gate | Hanane | TP 2 | À faire |
 | 5 | Deux JDK en parallèle | Soufian | TP 2 | À faire |
@@ -43,15 +43,49 @@ Ordre conseillé : TP 2 et TP 3, puis TP 4 et TP 5 en parallèle, puis TP 6.
 
 **But :** voir dans Jenkins quels tests échouent et quelle part du code est testée.
 
-- [ ] Installer les plugins JUnit et Coverage.
-- [ ] Publier `target/surefire-reports/TEST-*.xml` avec `junit` dans `post { always { } }`.
-- [ ] Provoquer une régression et ouvrir le détail du test dans Jenkins.
-- [ ] Ajouter JaCoCo au `pom.xml` (`prepare-agent`, puis `report` pendant `verify`).
-- [ ] Publier le rapport avec `recordCoverage` (lignes et branches).
-- [ ] Ajouter la méthode des réservations d'un matériel, puis ses tests.
-- [ ] Essayer un seuil qui échoue, corriger et justifier le seuil retenu.
+- [x] Installer les plugins JUnit et Coverage.
+- [x] Publier `target/surefire-reports/TEST-*.xml` avec `junit` dans `post { always { } }`.
+- [x] Provoquer une régression et ouvrir le détail du test dans Jenkins.
+- [x] Ajouter JaCoCo au `pom.xml` (`prepare-agent`, puis `report` pendant `verify`).
+- [x] Publier le rapport avec `recordCoverage` (lignes et branches).
+- [x] Ajouter la méthode des réservations d'un matériel, puis ses tests.
+- [x] Essayer un seuil qui échoue, corriger et justifier le seuil retenu.
 
 **Preuves :** test en échec dans Jenkins, rapport JaCoCo, couverture avant et après.
+
+Job `reservations-tp2` (Pipeline script from SCM, branche `feature/tp2-couverture`), Jenkins local sous Windows.
+
+| Étape | Commit | Build | Résultat |
+|---|---|---|---|
+| Publication JUnit | `f64c6fe` | #4 | vert, 8 tests |
+| Régression volontaire | `e9dddff` | #5 | rouge : `creneauxAdjacentsSontAutorises` (« Créneau déjà occupé ») |
+| Correction | `424933d` | #6 | vert |
+| JaCoCo dans le `pom.xml` | `40e39dd` | #7 | vert, `target/site/jacoco/jacoco.xml` produit |
+| `recordCoverage` sans plugin Coverage | `8197f7c` | #8 | rouge : `No such DSL method 'recordCoverage'` |
+| Plugin Coverage installé (même commit) | `8197f7c` | #9 | vert, mesure de référence |
+| Méthode `reservationsDe` sans test | `d442b73` | #10 | vert, couverture en baisse |
+| Tests de `reservationsDe` | `6bcd2d1` | #11 | vert, 10 tests |
+| Seuil lignes 60 % | `6dd769c` | #12 | rouge : quality gate en échec (43,08 % < 60 %) |
+| Seuils lignes 40 %, branches 60 % | `5e634cb` | #13 | vert, quality gate réussi |
+
+**Couverture avant/après :**
+
+| Build | Lignes | Branches |
+|---|---|---|
+| #9 (référence) | 40,32 % (25/62) | 61,54 % (16/26) |
+| #10 (méthode sans test) | 38,46 % (25/65) | 61,54 % |
+| #11 (avec tests) | 43,08 % (28/65) | 61,54 % |
+
+La méthode ajoute 3 lignes non exécutées : les lignes baissent. Elle ne contient aucune condition : les branches ne bougent pas. Les deux tests (autre matériel exclu, liste vide) exécutent ces 3 lignes : 28/65.
+
+**Seuil retenu :** lignes 40 %, branches 60 %, juste sous la valeur actuelle. La classe `Application` (serveur HTTP, 36 lignes sur 65) n'est pas testée, donc 60 % de lignes exigerait des tests d'intégration hors du périmètre du TP. Ce seuil bloque toute baisse : le build #10 (38,46 %) aurait été refusé.
+
+**Diagnostic de l'environnement (Jenkins Windows) :**
+
+- `jdk17` absent : JDK 17 installé et déclaré dans Tools.
+- `Cannot run program "sh"` : Git `usr\bin` ajouté au PATH Windows, Jenkins redémarré ; `PATH+EXTRA` pour Maven.
+- Installation de Java 17 : Jenkins (qui exige Java 21+) lancé avec le chemin complet du JDK 25.
+- Téléchargement du plugin Coverage en échec (`UnknownHostException`) : connexion instable, réussi au second essai.
 
 ## TP 3 : pull request (Mouad)
 

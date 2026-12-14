@@ -22,6 +22,12 @@ pipeline {
                 always {
                     junit 'target/surefire-reports/TEST-*.xml'
                 }
+                success {
+                    // Le rapport JaCoCo n'existe que si Maven atteint la phase verify (build réussi).
+                    recordCoverage tools: [[parser: 'JACOCO', pattern: 'target/site/jacoco/jacoco.xml']],
+                                   id: 'jacoco', name: 'Couverture JaCoCo',
+                                   sourceDirectories: [[path: 'src/main/java']]
+                }
             }
         }
     }

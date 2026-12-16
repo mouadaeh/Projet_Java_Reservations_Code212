@@ -37,6 +37,28 @@
           <archive><manifest><mainClass>ma.uca.code212.Application</mainClass></manifest></archive>
         </configuration>
       </plugin>
+      <plugin>
+        <groupId>org.jacoco</groupId>
+        <artifactId>jacoco-maven-plugin</artifactId>
+        <version>0.8.13</version>
+        <executions>
+          <!-- Avant les tests : branche l'agent JaCoCo qui observe les lignes exécutées. -->
+          <execution>
+            <id>prepare-agent</id>
+            <goals>
+              <goal>prepare-agent</goal>
+            </goals>
+          </execution>
+          <!-- Pendant verify : écrit le rapport dans target/site/jacoco/ (jacoco.xml, index.html). -->
+          <execution>
+            <id>report</id>
+            <phase>verify</phase>
+            <goals>
+              <goal>report</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
     </plugins>
   </build>
 </project>

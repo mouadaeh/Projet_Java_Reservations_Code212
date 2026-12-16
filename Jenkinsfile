@@ -36,5 +36,27 @@ pipeline {
                 }
             }
         }
+
+        stage('Analyse SonarQube') {
+            steps {
+                withSonarQubeEnv('SonarQube') {
+                    sh 'mvn -B sonar:sonar -Dsonar.projectKey=reservations-code212'
+                }
+            }
+        }
+
+        stage('Quality Gate') {
+            steps {
+                timeout(time: 5, unit: 'MINUTES') {
+                    waitForQualityGate abortPipeline: true
+                }
+            }
+        }
+
+        stage('Livraison (démo)') {
+            steps {
+                echo 'Quality Gate validée : livraison autorisée.'
+            }
+        }
     }
 }

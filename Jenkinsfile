@@ -37,14 +37,16 @@ pipeline {
             }
         }
 
-        stage('Analyse SonarQube') {
-            steps {
-                 tools { jdk 'jdk21' }
-                withSonarQubeEnv('SonarQube') {
-                    sh 'mvn -B org.sonarsource.scanner.maven:sonar-maven-plugin:4.0.0.4121:sonar -Dsonar.projectKey=reservations-code212'
+                stage('Analyse SonarQube') {
+                    tools {
+                        jdk 'jdk21'
+                    }
+                    steps {
+                        withSonarQubeEnv('SonarQube') {
+                            sh 'mvn -B org.sonarsource.scanner.maven:sonar-maven-plugin:4.0.0.4121:sonar -Dsonar.projectKey=reservations-code212'
+                        }
+                    }
                 }
-            }
-        }
 
         stage('Quality Gate') {
             steps {

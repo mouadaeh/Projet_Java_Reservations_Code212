@@ -9,7 +9,7 @@ Projet : service Java de réservation de matériel (Java 17, Maven, JUnit 5).
 | 1 | Créer et diagnostiquer un pipeline | Mouad | - | Fait |
 | 2 | Tests et couverture | Btissam | TP 1 | En relecture (PR) |
 | 3 | Vérifier une pull request | Mouad | TP 1 | À faire |
-| 4 | Analyse SonarQube et Quality Gate | Hanane | TP 2 | À faire |
+| 4 | Analyse SonarQube et Quality Gate | Hanane | TP 2 | Fait |
 | 5 | Deux JDK en parallèle | Soufian | TP 2 | À faire |
 | 6 | Promouvoir le JAR validé | Btissam | TP 3 (et TP 4 pour le Quality Gate) | À faire |
 
@@ -99,17 +99,32 @@ La méthode ajoute 3 lignes non exécutées : les lignes baissent. Elle ne conti
 
 **Preuves :** PR rouge puis verte, mode de déclenchement observé.
 
-## TP 4 : SonarQube (Hanane)
+## TP 4 : SonarQube (Hanane, fait)
 
 **But :** bloquer la livraison si la qualité est insuffisante.
 
-- [ ] Utiliser le serveur SonarQube et l'identifiant indiqués par l'encadrant.
-- [ ] Lancer le scanner Maven dans `withSonarQubeEnv`, après `mvn clean verify`.
-- [ ] Ajouter l'étape Quality Gate (`timeout`, `waitForQualityGate abortPipeline: true`).
-- [ ] Configurer le webhook `/sonarqube-webhook/`.
-- [ ] Ajouter du code sans test (bloqué), puis les tests (accepté).
+- [x] Utiliser le serveur SonarQube (`http://sonarqube:9000` sur Docker `ci-net`) et l'identifiant (`sonarqube-token`) dans Jenkins.
+- [x] Lancer le scanner Maven (`org.sonarsource.scanner.maven:sonar-maven-plugin:4.0.0.4121:sonar`) dans `withSonarQubeEnv('SonarQube')`, après `mvn -B clean verify`.
+- [x] Ajouter l'étape Quality Gate (`timeout`, `waitForQualityGate abortPipeline: true`) suivie d'une étape `Livraison (démo)`.
+- [x] Configurer le webhook `http://jenkins:8080/sonarqube-webhook/`.
+- [x] Ajouter du code sans test (bloqué), puis les tests (accepté).
 
 **Preuves :** un verdict refusé, un verdict accepté et la condition responsable.
+
+Job `reservations-tp4` (Pipeline script from SCM, branche `feature/tp4-sonarqube`), Jenkins 2.541.3 et SonarQube 9.9.8 LTS sous Docker (réseau `ci-net`).
+
+| Étape | Commit | Build | Résultat |
+|---|---|---|---|
+| `Jenkinsfile` TP 4 sans serveur déclaré | `abdc50d` | #1 | rouge : serveur `SonarQube` non enregistré dans Jenkins |
+| Préfixe `sonar:sonar` sans `<pluginGroups>` | `abdc50d` | #2 | rouge : `No plugin found for prefix 'sonar'` |
+| Version explicite du scanner (`4.0.0.4121`) | `d4eea10` | #3 | vert, 10 tests, Quality Gate `Passed` |
+| Méthodes `rechercher` + `statistiquesParMateriel` sans tests | `10e8543` | #5 | rouge : 10 tests OK, couverture 30,77 %, Quality Gate `Failed` (livraison bloquée) |
+| Ajout des 4 tests unitaires (chevauchement dans un test) | `0d16103` | #7 | rouge : 1 test en échec |
+| Correction du créneau de test | `d8ffa3d` | #8 | vert, 14 tests, lignes 59,34 %, branches 82,69 %, Quality Gate `Passed` |
+
+**Diagnostic :**
+- Le blocage sur le build `#5` provient de la condition *Coverage on New Code* de la Quality Gate SonarQube : les nouvelles méthodes ajoutaient plus de 20 lignes exécutables sans aucun test (0 % sur le nouveau code, 30,77 % au global), déclenchant `waitForQualityGate abortPipeline: true` et empêchant l'exécution de `Livraison (démo)`.
+- Après ajout des 4 tests unitaires (`d8ffa3d`, build `#8`), les 14 tests passent, la couverture globale monte à 59,34 % (lignes) / 82,69 % (branches) — soit 67,8 % selon SonarQube — et la Quality Gate passe à `Passed`, autorisant la livraison.
 
 ## TP 5 : deux JDK en parallèle (Soufian)
 

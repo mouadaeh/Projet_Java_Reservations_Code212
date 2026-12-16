@@ -46,10 +46,11 @@ pipeline {
                         }
                         success {
                             // JDK 17 est la référence : la couverture du TP 2 est mesurée ici.
+                            // Le rapport JaCoCo n'existe que si Maven atteint la phase verify (build réussi).
                             recordCoverage tools: [[parser: 'JACOCO', pattern: 'target/site/jacoco/jacoco.xml']],
                                            id: 'jacoco', name: 'Couverture JaCoCo',
                                            sourceDirectories: [[path: 'src/main/java']],
-                                           // Seuils juste sous la couverture actuelle (lignes 43,08 %, branches 61,54 %) :
+                                           // Seuils juste sous la couverture de référence (lignes 40 %, branches 60 %) :
                                            // ils bloquent toute baisse sans exiger de tester le serveur HTTP (Application).
                                            qualityGates: [
                                                [metric: 'LINE', threshold: 40.0, criticality: 'FAILURE'],
@@ -80,6 +81,38 @@ pipeline {
                         }
                     }
                 }
+            }
+        }
+
+        // TP 4 : analyse SonarQube sur l'agent Jenkins (même environnement que le TP 4,
+        // qui joint le serveur SonarQube configuré dans Jenkins).
+        stage('Analyse SonarQube') {
+            agent any
+            tools {
+                jdk 'jdk21'
+            }
+            steps {
+                deleteDir()
+                unstash 'sources'
+                withSonarQubeEnv('SonarQube') {
+                    // verify recompile les classes et produit jacoco.xml, que SonarQube lit.
+                    sh 'mvn -B clean verify org.sonarsource.scanner.maven:sonar-maven-plugin:4.0.0.4121:sonar -Dsonar.projectKey=reservations-code212'
+                }
+            }
+        }
+
+        // Sans agent : waitForQualityGate attend le webhook SonarQube sans occuper d'exécuteur.
+        stage('Quality Gate') {
+            steps {
+                timeout(time: 5, unit: 'MINUTES') {
+                    waitForQualityGate abortPipeline: true
+                }
+            }
+        }
+
+        stage('Livraison (démo)') {
+            steps {
+                echo 'Quality Gate validée : livraison autorisée.'
             }
         }
     }

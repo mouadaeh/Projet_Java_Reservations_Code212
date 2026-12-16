@@ -80,4 +80,45 @@ class ServiceReservationsTest {
 
         assertTrue(service.reservationsDe("3D-01").isEmpty());
     }
+
+    @Test
+    void rechercherFiltreParCodeDemandeurEtDate() {
+        var cible = service.reserver("CAM-01", "Equipe Alpha", debut.plusHours(2), debut.plusHours(3));
+        service.reserver("CAM-01", "Equipe Alpha", debut, debut.plusHours(1));
+        service.reserver("CAM-01", "Equipe Beta", debut.plusHours(2), debut.plusHours(3));
+        service.reserver("VR-01", "Equipe Alpha", debut.plusHours(2), debut.plusHours(3));
+
+        var resultat = service.rechercher("CAM-01", "  alpha ", debut.plusHours(1).plusMinutes(30));
+
+        assertEquals(1, resultat.size());
+        assertEquals(cible, resultat.get(0));
+    }
+
+    @Test
+    void rechercherSansFiltresRetourneToutesLesReservations() {
+        service.reserver("CAM-01", "Equipe A", debut, debut.plusHours(1));
+        service.reserver("VR-01", "Equipe B", debut, debut.plusHours(1));
+
+        assertEquals(2, service.rechercher(null, "   ", null).size());
+        assertEquals(1, service.rechercher("CAM-01", null, null).size());
+    }
+
+    @Test
+    void rechercherRefuseUnMaterielInconnu() {
+        assertThrows(IllegalArgumentException.class, () ->
+            service.rechercher("INCONNU", null, null));
+    }
+
+    @Test
+    void statistiquesParMaterielCompteLesReservations() {
+        service.reserver("CAM-01", "Equipe A", debut, debut.plusHours(1));
+        service.reserver("CAM-01", "Equipe B", debut.plusHours(1), debut.plusHours(2));
+        service.reserver("VR-01", "Equipe C", debut, debut.plusHours(1));
+
+        var stats = service.statistiquesParMateriel();
+
+        assertEquals(2L, stats.get("CAM-01"));
+        assertEquals(1L, stats.get("VR-01"));
+        assertEquals(0L, stats.get("3D-01"));
+    }
 }

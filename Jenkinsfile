@@ -27,10 +27,11 @@ pipeline {
                     recordCoverage tools: [[parser: 'JACOCO', pattern: 'target/site/jacoco/jacoco.xml']],
                                    id: 'jacoco', name: 'Couverture JaCoCo',
                                    sourceDirectories: [[path: 'src/main/java']],
-                                   // UNSTABLE pour laisser l'analyse SonarQube et la Quality Gate décider du blocage.
+                                   // Seuils juste sous la couverture de référence (lignes 40 %, branches 60 %) :
+                                   // ils bloquent toute baisse sans exiger de tester le serveur HTTP (Application).
                                    qualityGates: [
-                                       [metric: 'LINE', threshold: 40.0, criticality: 'UNSTABLE'],
-                                       [metric: 'BRANCH', threshold: 60.0, criticality: 'UNSTABLE']
+                                       [metric: 'LINE', threshold: 40.0, criticality: 'FAILURE'],
+                                       [metric: 'BRANCH', threshold: 60.0, criticality: 'FAILURE']
                                    ]
                 }
             }

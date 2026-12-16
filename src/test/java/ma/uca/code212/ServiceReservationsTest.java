@@ -85,7 +85,7 @@ class ServiceReservationsTest {
     void rechercherFiltreParCodeDemandeurEtDate() {
         var cible = service.reserver("CAM-01", "Equipe Alpha", debut.plusHours(2), debut.plusHours(3));
         service.reserver("CAM-01", "Equipe Alpha", debut, debut.plusHours(1));
-        service.reserver("CAM-01", "Equipe Beta", debut.plusHours(2), debut.plusHours(3));
+        service.reserver("CAM-01", "Equipe Beta", debut.plusHours(3), debut.plusHours(4));
         service.reserver("VR-01", "Equipe Alpha", debut.plusHours(2), debut.plusHours(3));
 
         var resultat = service.rechercher("CAM-01", "  alpha ", debut.plusHours(1).plusMinutes(30));

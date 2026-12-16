@@ -33,7 +33,7 @@ pipeline {
                     }
                     steps {
                         // Workspace distinct de la branche JDK 21 : on repart d'un dossier vide.
-                        deleteDir()
+                        sh 'rm -rf src target'
                         unstash 'sources'
                         echo "JDK 17 | commit ${env.COMMIT_TESTE} | workspace ${env.WORKSPACE}"
                         sh 'java -version && mvn -version'
@@ -68,7 +68,7 @@ pipeline {
                         }
                     }
                     steps {
-                        deleteDir()
+                        sh 'rm -rf src target'
                         unstash 'sources'
                         echo "JDK 21 | commit ${env.COMMIT_TESTE} | workspace ${env.WORKSPACE}"
                         sh 'java -version && mvn -version'

@@ -53,9 +53,52 @@ pipeline {
             }
         }
 
-        stage('Livraison (démo)') {
+        stage('Archiver le JAR') {
             steps {
-                echo 'Quality Gate validée : livraison autorisée.'
+                archiveArtifacts artifacts: 'target/reservations-1.0.0.jar', fingerprint: true
+                sh 'sha256sum target/reservations-1.0.0.jar'
+                stash name: 'app-jar', includes: 'target/reservations-1.0.0.jar'
+            }
+        }
+
+        stage('Approbation (main)') {
+            when {
+                beforeInput true
+                branch 'main'
+            }
+            steps {
+                timeout(time: 2, unit: 'MINUTES') {
+                    input message: 'Promouvoir et démarrer le JAR validé ?', ok: 'Approuver'
+                }
+            }
+        }
+
+        stage('Promotion et vérification') {
+            when {
+                branch 'main'
+            }
+            steps {
+                unstash 'app-jar'
+                sh '''
+                    sha256sum target/reservations-1.0.0.jar
+                    java -jar target/reservations-1.0.0.jar 8090 > app.log 2>&1 &
+                    APP_PID=$!
+                    trap 'kill $APP_PID 2>/dev/null || true; wait $APP_PID 2>/dev/null || true' EXIT
+
+                    for i in $(seq 1 15); do
+                        CODE=$(curl -s -o /tmp/health.txt -w "%{http_code}" http://127.0.0.1:8090/health || echo "000")
+                        BODY=$(cat /tmp/health.txt 2>/dev/null || true)
+                        if [ "$CODE" = "200" ] && [ "$BODY" = "ok" ]; then
+                            echo "Verification OK (tentative $i) : HTTP $CODE, body=$BODY"
+                            exit 0
+                        fi
+                        sleep 1
+                    done
+
+                    echo "Echec verification /health (dernier code HTTP=$CODE)"
+                    cat app.log || true
+                    exit 1
+                '''
             }
         }
     }

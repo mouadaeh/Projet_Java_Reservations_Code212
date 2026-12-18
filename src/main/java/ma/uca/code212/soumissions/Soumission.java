@@ -13,8 +13,8 @@ import java.util.regex.Pattern;
  */
 public record Soumission(String projet, String revision, String sha, Statut statut,
                          Integer build, String digest, String label) {
-    private static final Pattern SHA = Pattern.compile("[0-9a-f]{40}");
-    private static final Pattern DIGEST = Pattern.compile("sha256:[0-9a-f]{64}");
+    private static final Pattern FORMAT_SHA = Pattern.compile("[0-9a-f]{40}");
+    private static final Pattern FORMAT_DIGEST = Pattern.compile("sha256:[0-9a-f]{64}");
 
     public Soumission {
         exigerTexte(projet, "Projet obligatoire");
@@ -74,14 +74,14 @@ public record Soumission(String projet, String revision, String sha, Statut stat
     }
 
     static String validerSha(String sha) {
-        if (sha == null || !SHA.matcher(sha).matches()) {
+        if (sha == null || !FORMAT_SHA.matcher(sha).matches()) {
             throw new IllegalArgumentException("SHA de commit complet attendu (40 caractères hexadécimaux)");
         }
         return sha;
     }
 
     private static void validerDigest(String digest) {
-        if (digest == null || !DIGEST.matcher(digest).matches()) {
+        if (digest == null || !FORMAT_DIGEST.matcher(digest).matches()) {
             throw new IllegalArgumentException("Digest attendu au format sha256:<64 caractères hexadécimaux>");
         }
     }

@@ -39,6 +39,15 @@ pipeline {
                         sh 'java -version && mvn -version'
                         // Le suffixe distingue les rapports JUnit des deux JDK dans Jenkins.
                         sh 'mvn -B clean verify -Dsurefire.reportNameSuffix=jdk17'
+                        // TP 6 : ce JAR testé est celui qui sera archivé puis promu. Son empreinte sert de référence.
+                        script {
+                            env.JAR_SHA256 = sh(
+                                script: 'sha256sum target/reservations-1.0.0.jar | cut -d " " -f 1',
+                                returnStdout: true
+                            ).trim()
+                        }
+                        echo "SHA-256 du JAR testé : ${env.JAR_SHA256}"
+                        stash name: 'app-jar', includes: 'target/reservations-1.0.0.jar'
                     }
                     post {
                         always {
@@ -110,14 +119,19 @@ pipeline {
             }
         }
 
+        // TP 6 : le JAR vient du stage JDK 17, il n'est pas reconstruit.
         stage('Archiver le JAR') {
+            agent any
             steps {
+                deleteDir()
+                unstash 'app-jar'
+                // sha256sum -c échoue si le fichier ne correspond pas à l'empreinte de référence.
+                sh 'echo "$JAR_SHA256  target/reservations-1.0.0.jar" | sha256sum -c -'
                 archiveArtifacts artifacts: 'target/reservations-1.0.0.jar', fingerprint: true
-                sh 'sha256sum target/reservations-1.0.0.jar'
-                stash name: 'app-jar', includes: 'target/reservations-1.0.0.jar'
             }
         }
 
+        // Sans agent : l'attente de l'approbation n'occupe pas d'exécuteur.
         stage('Approbation (main)') {
             when {
                 beforeInput true
@@ -131,13 +145,19 @@ pipeline {
         }
 
         stage('Promotion et vérification') {
+            agent any
+            tools {
+                jdk 'jdk21'
+            }
             when {
+                beforeAgent true
                 branch 'main'
             }
             steps {
+                deleteDir()
                 unstash 'app-jar'
                 sh '''
-                    sha256sum target/reservations-1.0.0.jar
+                    echo "$JAR_SHA256  target/reservations-1.0.0.jar" | sha256sum -c -
                     java -jar target/reservations-1.0.0.jar 8090 > app.log 2>&1 &
                     APP_PID=$!
                     trap 'kill $APP_PID 2>/dev/null || true; wait $APP_PID 2>/dev/null || true' EXIT

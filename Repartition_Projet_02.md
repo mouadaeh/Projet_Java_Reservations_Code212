@@ -44,7 +44,15 @@ Le travail commun compte : les six chantiers valent 12 points, le workflow Java 
 - [x] Créer les états et leurs transitions : `VERIFYING`, `TO_FIX`, `VERIFIED`, `DEPLOYING`, `READY`, `DEPLOY_FAILED`.
 - [x] Refuser les transitions interdites : label hors de `READY`, résultat d'un autre SHA, digest différent du digest approuvé.
 - [x] Écrire les tests JUnit et une démonstration V1/V2 en mémoire.
-- [ ] Relire et fusionner la PR de `feature/socle-soumissions`, build Jenkins vert.
+- [x] Fusionner la PR #5 de `feature/socle-soumissions` (commit de fusion `00ad035`), build Jenkins vert.
+
+**Preuves du socle** (job `reservations-pr`, PR-5) :
+
+| Build | Commit | Résultat |
+|---|---|---|
+| #1 | `d0b07fc` | annulé : le webhook SonarQube visait une ancienne adresse de Jenkins |
+| #2 et #3 | `d0b07fc` | rouge : 29 tests réussis, Quality Gate refusée (2 problèmes de nommage), livraison non exécutée |
+| #4 | `a20c6dc` | vert : 29 tests réussis, Quality Gate `OK`, livraison autorisée |
 
 **Où se brancher :**
 - **01 :** écrire une classe PostgreSQL qui implémente `DepotSoumissions` (la version en mémoire est `DepotSoumissionsMemoire`).
